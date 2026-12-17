@@ -1,0 +1,8 @@
+binary:   lanbeam 0.1.0
+machine:  Linux 7.3.4 x86_64 / 1 cores / Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz
+link:     loopback (127.0.0.1), TLS 1.3 over ring, one file per transfer
+runs:     3 per size, median reported
+----
+small-200k     200000 bytes      49 ms (median of 3)      3.9 MiB/s
+medium-8m     8388608 bytes      28 ms (median of 3)    285.7 MiB/s
+large-64m    67108864 bytes     188 ms (median of 3)    340.4 MiB/s

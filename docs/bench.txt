@@ -1,0 +1,17 @@
+lanbeam 0.1.0, one file per transfer, TLS 1.3 (ring) over loopback 127.0.0.1.
+Each run starts a fresh receiver process, sends one file, and waits for the
+receiver to exit. Three runs per size, median reported.
+
+machine:  Linux 7.3.4 x86_64 / 1 vCPU / Intel Xeon Platinum 8375C @ 2.90GHz
+command:  ./scripts/bench.sh 3
+
+size          median     throughput
+200 KB           49 ms      3.9 MiB/s
+8 MiB            28 ms    285.7 MiB/s
+64 MiB          188 ms    340.4 MiB/s
+
+Reading the numbers: a transfer costs a fixed ~40 ms (two process starts, a
+TLS handshake with a fresh self-signed certificate, and the fingerprint check)
+plus a streaming cost of about 340 MiB/s. The 200 KB row is almost entirely
+that fixed cost, so it measures latency, not bandwidth. Compare sizes, not
+small-file throughput, when judging a change.

@@ -6,6 +6,7 @@ use std::process::ExitCode;
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 
+use lanbeam::discovery;
 use lanbeam::receiver::Receiver;
 use lanbeam::sender::{send, Peer};
 
@@ -26,6 +27,15 @@ enum Command {
     Receive(ReceiveArgs),
     /// Send files to a waiting receiver
     Send(SendArgs),
+    /// List receivers advertising themselves on the local network
+    Discover(DiscoverArgs),
+}
+
+#[derive(clap::Args)]
+struct DiscoverArgs {
+    /// How long to listen, in seconds
+    #[arg(long, default_value_t = 3)]
+    timeout: u64,
 }
 
 #[derive(clap::Args)]
@@ -36,6 +46,9 @@ struct ReceiveArgs {
     /// Address to listen on
     #[arg(long, default_value = "0.0.0.0:0")]
     listen: String,
+    /// Name to advertise over mDNS so senders can find this receiver
+    #[arg(long)]
+    advertise: Option<String>,
 }
 
 #[derive(clap::Args)]
@@ -45,7 +58,10 @@ struct SendArgs {
     files: Vec<PathBuf>,
     /// Receiver address, host:port
     #[arg(long)]
-    to: String,
+    to: Option<String>,
+    /// Receiver name to find over mDNS instead of --to
+    #[arg(long)]
+    name: Option<String>,
     /// Fingerprint printed by the receiver; the transfer is refused when it does not match
     #[arg(long)]
     fingerprint: Option<String>,
@@ -70,8 +86,24 @@ fn run(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Receive(args) => {
             let receiver = Receiver::bind(&args.listen).context("binding the receiver")?;
+            let fingerprint = receiver.fingerprint();
             println!("address: {}", receiver.local_address()?);
-            println!("fingerprint: {}", receiver.fingerprint());
+            println!("fingerprint: {fingerprint}");
+            let _advertisement = match &args.advertise {
+                Some(name) => {
+                    let port = receiver
+                        .local_address()?
+                        .rsplit(':')
+                        .next()
+                        .and_then(|port| port.parse::<u16>().ok())
+                        .unwrap_or(0);
+                    let advertisement = discovery::Advertisement::publish(name, port, &fingerprint)
+                        .context("advertising over mDNS")?;
+                    println!("advertised as {name}");
+                    Some(advertisement)
+                }
+                None => None,
+            };
             println!("waiting for one transfer...");
             let received = receiver.accept_one(&args.out).context("receiving")?;
             println!(
@@ -86,8 +118,19 @@ fn run(cli: Cli) -> Result<()> {
             Ok(())
         }
         Command::Send(args) => {
+            let address = match (&args.to, &args.name) {
+                (Some(address), _) => address.clone(),
+                (None, Some(name)) => {
+                    let found = discovery::resolve(name, std::time::Duration::from_secs(5))
+                        .context("searching the local network")?
+                        .with_context(|| format!("no receiver named {name} answered"))?;
+                    println!("found {} at {}", found.name, found.address);
+                    found.address
+                }
+                (None, None) => anyhow::bail!("give either --to <host:port> or --name <name>"),
+            };
             let peer = Peer {
-                address: args.to,
+                address,
                 expected_fingerprint: args.fingerprint,
             };
             let sent = send(&args.files, &peer).context("sending")?;
@@ -95,6 +138,20 @@ fn run(cli: Cli) -> Result<()> {
                 "sent {} files ({} bytes) to a peer with fingerprint {}",
                 sent.files, sent.bytes, sent.fingerprint
             );
+            Ok(())
+        }
+        Command::Discover(args) => {
+            let found = discovery::browse(std::time::Duration::from_secs(args.timeout))
+                .context("browsing the local network")?;
+            if found.is_empty() {
+                println!("no receivers found in {}s", args.timeout);
+            }
+            for receiver in found {
+                println!(
+                    "{}\t{}\t{}",
+                    receiver.name, receiver.address, receiver.fingerprint
+                );
+            }
             Ok(())
         }
     }

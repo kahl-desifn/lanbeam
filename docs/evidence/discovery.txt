@@ -1,0 +1,16 @@
+=== control: does this environment loop multicast at all? ===
+sent one packet to 224.0.0.251:5353 from a second socket
+receiver: ('no packet', "TimeoutError('timed out')")
+
+=== lanbeam discover while a receiver advertises on the same machine ===
+address: 127.0.0.1:45001
+fingerprint: cc8bffd1e40029c2
+advertised as lanbeam-test
+waiting for one transfer...
+--- lanbeam discover --timeout 3 ---
+no receivers found in 3s
+exit=0
+--- lanbeam send --name lanbeam-test ---
+lanbeam: no receiver named lanbeam-test answered
+exit=2
+files in --out after the failed lookup: 0

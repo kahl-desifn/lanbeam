@@ -54,6 +54,7 @@ wait "$RECV" 2>/dev/null || true
 check "both files arrive" '[ -f "$WORK/out2/small.txt" ] && [ -f "$WORK/out2/large.bin" ]'
 check "contents match byte for byte" 'cmp -s "$WORK/src/large.bin" "$WORK/out2/large.bin"'
 
+
 echo "----"
 echo "e2e: $CHECKS checks, $FAILS failures"
 rm -rf "$WORK"

@@ -79,22 +79,14 @@ impl Receiver {
         let mut reader = BufReader::new(&mut tls);
         let header: Header = read_header(&mut reader)?;
         std::fs::create_dir_all(out_dir).map_err(|err| io(out_dir, err))?;
-        let mut written = Vec::with_capacity(header.files.len());
-        for entry in &header.files {
-            let safe = sanitize(&entry.name)?;
-            let path: PathBuf = out_dir.join(&safe);
-            let file = File::create(&path).map_err(|err| io(&path, err))?;
-            let mut writer = BufWriter::new(file);
-            let digest = copy_exact(&mut reader, &mut writer, entry.size)?;
-            writer.flush().map_err(|err| io(&path, err))?;
-            if !digest.eq_ignore_ascii_case(&entry.sha256) {
-                return Err(Error::Checksum {
-                    name: entry.name.clone(),
-                    expected: entry.sha256.clone(),
-                    actual: digest,
-                });
+        let mut written: Vec<PathBuf> = Vec::with_capacity(header.files.len());
+        // A transfer that fails half way must not leave a file that looks
+        // complete, so anything written in this run is removed on error.
+        if let Err(error) = receive_files(&mut reader, out_dir, &header, &mut written) {
+            for path in &written {
+                let _ = std::fs::remove_file(path);
             }
-            written.push(path);
+            return Err(error);
         }
         // Drain the sender's trailer, then confirm so it can stop waiting.
         let mut trailer = String::new();
@@ -111,6 +103,38 @@ impl Receiver {
             bytes: header.total_bytes(),
         })
     }
+}
+
+fn receive_files(
+    reader: &mut BufReader<&mut StreamOwned<ServerConnection, std::net::TcpStream>>,
+    out_dir: &Path,
+    header: &Header,
+    written: &mut Vec<PathBuf>,
+) -> Result<()> {
+    for entry in &header.files {
+        let safe = sanitize(&entry.name)?;
+        let final_path: PathBuf = out_dir.join(&safe);
+        // Write under a temporary name first, so a half-written file never
+        // carries the real name even if the process is killed.
+        let partial_path = out_dir.join(format!(".lanbeam-partial-{safe}"));
+        written.push(partial_path.clone());
+        let file = File::create(&partial_path).map_err(|err| io(&partial_path, err))?;
+        let mut writer = BufWriter::new(file);
+        let digest = copy_exact(reader, &mut writer, entry.size)?;
+        writer.flush().map_err(|err| io(&partial_path, err))?;
+        drop(writer);
+        if !digest.eq_ignore_ascii_case(&entry.sha256) {
+            return Err(Error::Checksum {
+                name: entry.name.clone(),
+                expected: entry.sha256.clone(),
+                actual: digest,
+            });
+        }
+        std::fs::rename(&partial_path, &final_path).map_err(|err| io(&final_path, err))?;
+        written.pop();
+        written.push(final_path);
+    }
+    Ok(())
 }
 
 /// What the receiver ended up with.
