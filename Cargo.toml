@@ -1,0 +1,26 @@
+[package]
+name = "lanbeam"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+description = "Encrypted peer-to-peer file transfer on a local network, no cloud in the middle"
+license = "MIT"
+repository = "https://github.com/kahl-desifn/lanbeam"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+rcgen = "0.13"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pemfile = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

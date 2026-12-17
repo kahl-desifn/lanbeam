@@ -1,0 +1,8 @@
+binary: lanbeam 0.1.0
+ok 01  receiver prints a fingerprint
+ok 02  a wrong fingerprint is refused
+ok 03  transfer with the right fingerprint succeeds
+ok 04  both files arrive
+ok 05  contents match byte for byte
+----
+e2e: 5 checks, 0 failures
