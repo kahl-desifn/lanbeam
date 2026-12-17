@@ -16,6 +16,7 @@ Every claim here comes from a command run in this environment. Raw output is in 
 | A wrong protocol version is refused | unit test with version 99 | `src/protocol.rs::tests::a_wrong_version_is_refused` |
 | An unknown name resolves to nothing instead of a guessed address | `discovery::resolve` with a name nobody advertises, 1 s timeout | `tests/discovery.rs`, `docs/evidence/tests.txt` |
 | `send --name` with no answer fails with exit code 2 and a message | real binary, no receiver advertising | `docs/evidence/discovery.txt` |
+| The published v0.1.0 Linux artifact transfers a file | downloaded `lanbeam-x86_64-unknown-linux-musl.tar.gz` from the release, ran it as both receiver and sender, `cmp` on a 1 MiB random file | `docs/evidence/release.txt` |
 | Throughput numbers in the README | `scripts/bench.sh 3`, fresh receiver process per run, `cmp` after every transfer | `docs/bench.txt`, `docs/evidence/bench.txt` |
 
 ## Not verified, and why
@@ -26,8 +27,8 @@ Every claim here comes from a command run in this environment. Raw output is in 
   the same machine (`docs/evidence/discovery.txt`). The code compiles, the negative paths are
   covered, and the failure is clean, but no successful discovery has been observed. The README says
   so and points at `--to`.
-- **Windows and macOS.** No machine to run them on. The release workflow builds Windows; the binary
-  is smoke-tested with `--version` only.
+- **Windows and macOS.** No machine to run them on. The release workflow builds Windows and
+  smoke-tests it with `--version` only; the macOS binaries cannot be built here at all.
 
 ## Research Protocol notes
 

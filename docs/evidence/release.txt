@@ -1,0 +1,16 @@
+=== the published v0.1.0 Linux artifact, downloaded and run ===
+asset: lanbeam-x86_64-unknown-linux-musl.tar.gz (1649395 bytes)
+lanbeam 0.1.0
+lanbeam: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, BuildID[sha1]=e9301b19623a1d3fd3f10
+--- real transfer between two processes using the downloaded binary ---
+address: 127.0.0.1:45123
+fingerprint: a82d08a1fc00a135
+waiting for one transfer...
+received 2 files (1048592 bytes) from 127.0.0.1:59726
+  out/payload.bin
+  out/note.txt
+sender: sent 2 files (1048592 bytes) ... exit=0
+cmp: payload identical
+cmp: note identical
+3b0c9e3548b2d536f61958b6b0f17b6ab137f446d0fb9ef33abba40c7428849f  src/payload.bin
+3b0c9e3548b2d536f61958b6b0f17b6ab137f446d0fb9ef33abba40c7428849f  out/payload.bin
